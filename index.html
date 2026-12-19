@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIO GHOSTmountain</title>
+    
+    <link rel="icon" type="image/png" href="favicon.png">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Общие настройки страницы */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #e0e0e0;
+            overflow-x: hidden;
+            background-color: #0d0d0d;
+        }
+
+        /* --- СТАРТОВОЕ ОКНО LINUX (PRELOADER) --- */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #080808;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999; /* Выше всего на странице */
+            transition: opacity 0.6s ease, visibility 0.6s;
+        }
+
+        /* Увеличенное окно терминала Linux для вмещения ASCII-арта */
+        .linux-window {
+            width: min(95vw, 540px);
+            max-width: 540px;
+            box-sizing: border-box;
+            background: #1e1e1e;
+            border-radius: 12px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 25px rgba(138, 43, 226, 0.25);
+            border: 1px solid #2d2d2d;
+            overflow: hidden;
+            animation: windowAppear 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes windowAppear {
+            from { transform: scale(0.85); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Шапка окна Линукс */
+        .window-header {
+            background: #161616;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #252525;
+            position: relative;
+        }
+
+        /* Контейнер для трех точек */
+        .window-buttons {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            z-index: 10;
+        }
+
+        .win-btn {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Красный кружок — удобная кнопка, цветные соседи декоративные */
+        button.win-btn.close {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: filter 0.2s ease, transform 0.1s ease;
+        }
+        button.win-btn.close::before {
+            content: "";
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #ff5f56;
+            box-shadow: 0 0 8px rgba(255, 95, 86, 0.6);
+        }
+        .win-btn.minimize { background: #ffbd2e; }
+        .win-btn.maximize { background: #27c93f; }
+        button.win-btn.close:hover { filter: brightness(1.3); transform: scale(1.05); }
+        button.win-btn.close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+        .window-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-family: monospace;
+            color: #666;
+            letter-spacing: 1px;
+        }
+
+        /* Контент внутри увеличенного окна */
+        .window-content {
+            padding: clamp(16px, 5vw, 40px) clamp(12px, 4vw, 20px);
+            text-align: center;
+            background: #141414;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* ОГРОМНЫЙ ИЗ СИМВОЛОВ КОД 2347 (Блок для ASCII-арта) */
+        .terminal-code {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: clamp(7px, 2.3vw, 16px);
+            line-height: 1.2;
+            font-weight: bold;
+            color: #ffffff;
+            white-space: pre; /* Сохраняет структуру строк и пробелов арта */
+            display: inline-block;
+            text-align: left;
+            margin: 0 auto;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2), 0 0 25px rgba(138, 43, 226, 0.4);
+            letter-spacing: clamp(0px, 0.25vw, 2px);
+            max-width: 100%;
+        }
+
+        /* Подсказка появляется поверх заставки и закрывается крестиком */
+        .entry-toast {
+            position: fixed;
+            z-index: 10001;
+            top: max(12px, env(safe-area-inset-top));
+            left: 50%;
+            width: min(560px, calc(100vw - 24px));
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px 13px 16px;
+            border: 1px solid rgba(205, 117, 255, 0.8);
+            border-left: 5px solid #ba55d3;
+            border-radius: 14px;
+            color: #fff;
+            background: linear-gradient(110deg, rgba(42, 25, 55, 0.99), rgba(17, 14, 22, 0.98));
+            box-shadow: 0 14px 38px rgba(0, 0, 0, 0.72), 0 0 26px rgba(138, 43, 226, 0.38);
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.45;
+            opacity: 0;
+            visibility: hidden;
+            transform: translate(-50%, -18px);
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+        }
+        .entry-toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+        .entry-toast p { margin: 0; flex: 1; }
+        .toast-label {
+            display: block;
+            margin-bottom: 3px;
+            color: #dda5ff;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+        }
+        .toast-close {
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            border: 0;
+            border-radius: 50%;
+            color: #ded5e6;
+            background: rgba(255,255,255,0.08);
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .toast-close:hover, .toast-close:focus-visible { background: rgba(255,255,255,0.18); }
+
+        /* Класс скрытия прелоадера */
+        #preloader.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* Стиль для video на заднем фоне */
+        .video-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: -2;
+            transform: translate(-50%, -50%);
+            object-fit: cover;
+            filter: blur(5px) brightness(60%); 
+        }
+
+        /* Контейнер для эффекта падающего пепла */
+        #ash-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .ash-particle {
+            position: absolute;
+            background: rgba(150, 150, 150, 0.35);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10px) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% {
+                transform: translateY(105vh) translateX(70px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Затемняющий слой поверх видео для мрачной атмосферы */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(13, 13, 13, 0.5);
+            z-index: -1;
+        }
+
+        /* Контейнер сайта с измененной логикой появления (через JS класс) */
+        .bio-container {
+            background: rgba(20, 20, 20, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px 30px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 15px rgba(138, 43, 226, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-sizing: border-box;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2;
+        }
+
+        /* Класс, который плавно проявит карточку после закрытия окна Линукс */
+        .bio-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Главное фото/аватар */
+        .avatar {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #8a2be2;
+            box-shadow: 0 0 20px rgba(138, 43, 226, 0.4);
+            margin-bottom: 20px;
+        }
+
+        /* --- ЭФФЕКТ ГЛИТЧА ДЛЯ ЗАГОЛОВКА --- */
+        .glitch-title {
+            font-size: 26px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #ffffff;
+            letter-spacing: 1px;
+            position: relative;
+            text-shadow: 0 2px 10px rgba(138, 43, 226, 0.5);
+        }
+
+        .glitch-title::before,
+        .glitch-title::after {
+            content: "GHOSTmountain";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+        }
+
+        .glitch-title::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff00ff;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+
+        .glitch-title::after {
+            left: -2px;
+            text-shadow: -2px 0 #00ffff, 0 2px 3px rgba(0,0,0,0.3);
+            clip: rect(85px, 450px, 140px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+
+        .glitch-title:hover::before {
+            animation: glitch-anim 0.3s infinite linear alternate-reverse;
+        }
+        .glitch-title:hover::after {
+            animation: glitch-anim2 0.3s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(31px, 9999px, 94px, 0); }
+            10% { clip: rect(112px, 9999px, 76px, 0); }
+            20% { clip: rect(85px, 9999px, 5px, 0); }
+            30% { clip: rect(27px, 9999px, 115px, 0); }
+            40% { clip: rect(73px, 9999px, 29px, 0); }
+            50% { clip: rect(118px, 9999px, 142px, 0); }
+            60% { clip: rect(9px, 9999px, 53px, 0); }
+            70% { clip: rect(67px, 9999px, 122px, 0); }
+            80% { clip: rect(36px, 9999px, 81px, 0); }
+            90% { clip: rect(141px, 9999px, 18px, 0); }
+            100% { clip: rect(55px, 9999px, 100px, 0); }
+        }
+
+        @keyframes glitch-anim2 {
+            0% { clip: rect(76px, 9999px, 116px, 0); }
+            11% { clip: rect(22px, 9999px, 59px, 0); }
+            22% { clip: rect(122px, 9999px, 6px, 0); }
+            33% { clip: rect(9px, 9999px, 84px, 0); }
+            44% { clip: rect(83px, 9999px, 134px, 0); }
+            55% { clip: rect(3px, 9999px, 42px, 0); }
+            66% { clip: rect(110px, 9999px, 120px, 0); }
+            77% { clip: rect(45px, 9999px, 95px, 0); }
+            88% { clip: rect(29px, 9999px, 149px, 0); }
+            100% { clip: rect(68px, 9999px, 33px, 0); }
+        }
+
+        p.subtitle {
+            font-size: 14px;
+            color: #b0b0b0;
+            font-weight: 500;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        /* Ссылки-кнопки */
+        .links-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .bio-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px;
+            background-color: rgba(30, 30, 30, 0.8);
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(138, 43, 226, 0.3);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .bio-link i {
+            font-size: 18px;
+            transition: transform 0.3s ease;
+        }
+
+        .bio-link i.fa-shield-halved {
+            color: #ba55d3;
+        }
+
+        .bio-link:hover {
+            background-color: #8a2be2;
+            color: #ffffff;
+            border-color: #ba55d3;
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(138, 43, 226, 0.5);
+        }
+
+        .bio-link:hover i {
+            transform: scale(1.15) rotate(-5deg);
+        }
+        
+        .bio-link:active {
+            transform: translateY(-1px) scale(0.99);
+        }
+
+        /* --- СТИЛИ АУДИОПЛЕЕРА --- */
+        .player-container {
+            background: rgba(25, 25, 25, 0.85);
+            border: 1px solid rgba(138, 43, 226, 0.4);
+            border-radius: 16px;
+            padding: 14px 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            text-align: left;
+            margin-top: 10px;
+            position: relative;
+        }
+
+        .track-cover {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #8a2be2;
+            flex-shrink: 0;
+            transition: transform 0.3s ease;
+        }
+
+        .track-cover.rotating {
+            animation: rotateAlbum 8s linear infinite;
+        }
+
+        @keyframes rotateAlbum {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .track-info {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .track-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-artist {
+            font-size: 11px;
+            color: #aaa;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+.sound-bars {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 20px;
+            width: max-content;
+            margin: 0 0 5px;
+            padding: 0 8px;
+            border: 1px solid rgba(186, 85, 211, 0.38);
+            border-radius: 7px;
+            background: rgba(138, 43, 226, 0.12);
+            opacity: 0.95;
+        }
+        .sound-bars i {
+            display: block;
+            width: 4px;
+            height: 6px;
+            border-radius: 3px;
+            background: #d98bff;
+            box-shadow: 0 0 7px rgba(186, 85, 211, 0.8);
+            transform-origin: center;
+        }
+        .player-container.is-playing .sound-bars i { animation: soundWave 0.75s ease-in-out infinite alternate; }
+        .player-container.is-playing .sound-bars i:nth-child(2) { animation-delay: 0.15s; }
+        .player-container.is-playing .sound-bars i:nth-child(3) { animation-delay: 0.3s; }
+        .player-container.is-playing .sound-bars i:nth-child(4) { animation-delay: 0.1s; }
+        .player-container.is-playing .sound-bars i:nth-child(5) { animation-delay: 0.22s; }
+        @keyframes soundWave {
+            from { height: 3px; opacity: 0.6; }
+            to { height: 17px; opacity: 1; }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            position: relative;
+            margin-bottom: 3px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #8a2be2;
+            border-radius: 10px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 8px #8a2be2;
+        }
+
+        .time-info {
+            font-size: 10px;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .play-btn {
+            background: #8a2be2;
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            flex-shrink: 0;
+            transition: transform 0.2s ease, background 0.2s ease;
+            box-shadow: 0 0 10px rgba(138, 43, 226, 0.4);
+            animation: pulsePlayBtn 2s infinite;
+        }
+
+        @keyframes pulsePlayBtn {
+            0% { box-shadow: 0 0 0 0 rgba(138, 43, 226, 0.6); }
+            70% { box-shadow: 0 0 0 8px rgba(138, 43, 226, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(138, 43, 226, 0); }
+        }
+
+        .play-btn:hover {
+            transform: scale(1.1);
+            background: #9400d3;
+        }
+
+        /* Футер */
+        .footer {
+            margin-top: 30px;
+            font-size: 12px;
+            color: #888;
+            font-weight: 500;
+        }
+
+        .heart {
+            color: #8a2be2;
+            display: inline-block;
+            animation: heartbeat 1.5s infinite;
+            text-shadow: 0 0 5px #8a2be2;
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.15); }
+            40% { transform: scale(1); }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="preloader">
+        <div class="linux-window">
+            <div class="window-header">
+                <div class="window-buttons">
+                    <button type="button" class="win-btn close" id="closeLinuxBtn" title="Открыть страницу" aria-label="Открыть страницу"></button>
+                    <span class="win-btn minimize" aria-hidden="true"></span>
+                    <span class="win-btn maximize" aria-hidden="true"></span>
+                </div>
+                <div class="window-title">terminal</div>
+            </div>
+            <div class="window-content">
+                <div class="terminal-code" id="hackerCode"></div>
+            </div>
+        </div>
+        <div class="entry-toast" id="entryToast" role="status" aria-live="polite">
+            <p><span class="toast-label">КАК ВОЙТИ</span>Нажми на красную точку в левом верхнем углу окна — откроется страница.</p>
+            <button type="button" class="toast-close" id="toastClose" aria-label="Закрыть подсказку">×</button>
+        </div>
+    </div>
+
+    <div id="ash-container"></div>
+
+    <audio id="bgMusic" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <video autoplay loop muted playsinline class="video-bg">
+        <source src="background.mp4" type="video/mp4">
+    </video>
+
+    <div class="overlay"></div>
+
+    <div class="bio-container" id="mainBioCard">
+        <img src="avatar.jpg" alt="sematary" class="avatar">
+
+        <div class="glitch-title">GHOSTmountain</div>
+        <p class="subtitle">GHOST</p>
+
+        <div class="links-wrapper">
+            <a href="https://vk.com/aferist2347" target="_blank" class="bio-link">
+                <i class="fab fa-vk"></i> VK link
+            </a>
+            <a href="https://t.me/awert1top" target="_blank" class="bio-link">
+                <i class="fab fa-telegram-plane"></i> My BIO (tg)
+            </a>
+            <a href="https://t.me/GHOSTmountain2347" target="_blank" class="bio-link">
+                <i class="fab fa-telegram-plane"></i> My account
+            </a>
+            <a href="https://t.me/fuckdsocial" target="_blank" class="bio-link">
+                <i class="fas fa-shield-halved"></i> My DEF
+            </a>
+        </div>
+
+        <div class="player-container">
+            <img src="track-cover.jpg" alt="Обложка" class="track-cover" id="trackCover">
+            
+            <div class="track-info">
+                <div class="track-name" id="trackName">BABY!</div>
+                <div class="track-artist" id="trackArtist">Sweet Bullet</div>
+                <div class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                
+                <div class="progress-bar-container" id="progressContainer">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                
+                <div class="time-info">
+                    <span id="currentTime">0:00</span>
+                    <span id="durationTime">0:00</span>
+                </div>
+            </div>
+            
+            <button class="play-btn" id="playBtn">▶</button>
+        </div>
+
+        <div class="footer">
+            @GHOSTmountain2347 <span class="heart">❤️</span> 
+        </div>
+    </div>
+
+    <script>
+        // --- ДЕТАЛЬНЫЙ ASCII-АРТ ЦИФР 2, 3, 4, 7 ИЗ СИМВОЛОВ МАТРИЦЫ ---
+        // Каждая цифра состоит из 5 строк и содержит по ~20-25 хакерских знаков
+        const digitsASCII = {
+            "2": [
+                " @@@@@? ",
+                "!      @ ",
+                "  $$$$$! ",
+                " #       ",
+                " ####### "
+            ],
+            "3": [
+                " @@@@@@! ",
+                "       $ ",
+                "  &&&&&% ",
+                "       ? ",
+                " @@@@@@+ "
+            ],
+            "4": [
+                " !     # ",
+                " @     $ ",
+                " ####### ",
+                "       % ",
+                "       & "
+            ],
+            "7": [
+                " @@@@@@@ ",
+                "      !  ",
+                "     $   ",
+                "    #    ",
+                "   %     "
+            ]
+        };
+
+        const targetSequence = ["2", "3", "4", "7"];
+        const hackChars = "@#$%!?*&+-=<>_.,[]{}()";
+
+        function renderMatrixFrame(currentStep, totalSteps) {
+            let resultRows = ["", "", "", "", ""];
+            
+            // Проходим по каждой из 4 цифр последовательно
+            targetSequence.forEach((digit, digitIdx) => {
+                const template = digitsASCII[digit];
+                
+                // Рассчитываем, на каком шаге текущая цифра должна окончательно расшифроваться
+                const unlockStep = (totalSteps / targetSequence.length) * (digitIdx + 1);
+                
+                for (let row = 0; row < 5; row++) {
+                    let processedRowStr = "";
+                    const originalRowStr = template[row];
+                    
+                    for (let col = 0; col < originalRowStr.length; col++) {
+                        const char = originalRowStr[col];
+                        
+                        if (char === " ") {
+                            processedRowStr += " "; // Пробелы оставляем пустыми для контура
+                        } else {
+                            // Если шаг прошел порог открытия цифры — фиксируем её оригинальный символ контура
+                            if (currentStep >= unlockStep) {
+                                processedRowStr += char;
+                            } else {
+                                // До этого момента бешено заменяем на случайный хакерский символ
+                                processedRowStr += hackChars[Math.floor(Math.random() * hackChars.length)];
+                            }
+                        }
+                    }
+                    
+                    // Соединяем цифры горизонтально с отступами друг от друга
+                    resultRows[row] += processedRowStr + "   ";
+                }
+            });
+            
+            return resultRows.join("\n");
+        }
+
+        // --- ХАКЕРСКАЯ АНИМАЦИЯ БРУТФОРСА ASCII-АРТА НА 1.5 СЕКУНДЫ ---
+        function startCodeHackAnimation() {
+            const codeElement = document.getElementById('hackerCode');
+            let totalSteps = 38; // Оптимальное количество кадров перебора
+            let currentStep = 0;
+            
+            const interval = setInterval(() => {
+                codeElement.innerText = renderMatrixFrame(currentStep, totalSteps);
+                currentStep++;
+                
+                if (currentStep > totalSteps) {
+                    clearInterval(interval);
+                }
+            }, 40); // 40мс * 38 шагов = ~1.5 секунды плотного подбора символов
+        }
+
+        // Запуск перебора сразу при загрузке структуры документа
+        window.addEventListener('DOMContentLoaded', () => {
+            startCodeHackAnimation();
+        });
+
+        // --- ЛОГИКА ДЛЯ LINUX ОКНА (ВХОД НА САЙТ) ---
+        const preloader = document.getElementById('preloader');
+        const closeLinuxBtn = document.getElementById('closeLinuxBtn');
+        const mainBioCard = document.getElementById('mainBioCard');
+        const entryToast = document.getElementById('entryToast');
+        const toastClose = document.getElementById('toastClose');
+
+        window.setTimeout(() => entryToast.classList.add('show'), 1000);
+        toastClose.addEventListener('click', () => entryToast.classList.remove('show'));
+
+        closeLinuxBtn.addEventListener('click', () => {
+            preloader.classList.add('fade-out');
+            
+            setTimeout(() => {
+                mainBioCard.classList.add('visible');
+            }, 150);
+        });
+
+        // --- СКРИПТ ЭФФЕКТА ПЕПЛА ---
+        const ashContainer = document.getElementById('ash-container');
+        const maxParticles = 35;
+
+        function createAshParticle() {
+            const particle = document.createElement('div');
+            particle.classList.add('ash-particle');
+            
+            const size = Math.random() * 5 + 2; 
+            const left = Math.random() * 100; 
+            const duration = Math.random() * 6 + 4; 
+            const delay = Math.random() * 5; 
+            
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            particle.style.left = `${left}%`;
+            particle.style.animationDuration = `${duration}s`;
+            particle.style.animationDelay = `${delay}s`;
+            
+            ashContainer.appendChild(particle);
+
+            setTimeout(() => {
+                particle.remove();
+                createAshParticle();
+            }, (duration + delay) * 1000);
+        }
+
+        for (let i = 0; i < maxParticles; i++) {
+            createAshParticle();
+        }
+
+        // --- СКРИПТ ПЛЕЕРА ---
+        const music = document.getElementById('bgMusic');
+        const playBtn = document.getElementById('playBtn');
+        const progressFill = document.getElementById('progressFill');
+        const progressContainer = document.getElementById('progressContainer');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationTimeEl = document.getElementById('durationTime');
+        const trackCover = document.getElementById('trackCover');
+        const playerContainer = document.querySelector('.player-container');
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return "0:00";
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        playBtn.addEventListener('click', () => {
+            if (music.paused) {
+                music.play().then(() => {
+                    playBtn.textContent = '⏸';
+                    trackCover.classList.add('rotating');
+                    playerContainer.classList.add('is-playing');
+                }).catch(() => {
+                    playBtn.textContent = '▶';
+                    trackCover.classList.remove('rotating');
+                    playerContainer.classList.remove('is-playing');
+                });
+            } else {
+                music.pause();
+                playBtn.textContent = '▶';
+                trackCover.classList.remove('rotating');
+                playerContainer.classList.remove('is-playing');
+            }
+        });
+
+        music.addEventListener('timeupdate', () => {
+            const { duration, currentTime } = music;
+            if (duration) {
+                const progressPercent = (currentTime / duration) * 100;
+                progressFill.style.width = `${progressPercent}%`;
+                currentTimeEl.textContent = formatTime(currentTime);
+                durationTimeEl.textContent = formatTime(duration);
+            }
+        });
+
+        music.addEventListener('loadedmetadata', () => {
+            durationTimeEl.textContent = formatTime(music.duration);
+        });
+
+        progressContainer.addEventListener('click', (e) => {
+            const width = progressContainer.clientWidth;
+            const clickX = e.offsetX;
+            const duration = music.duration;
+            if (duration) {
+                music.currentTime = (clickX / width) * duration;
+            }
+        });
+    </script>
+
+</body>
+</html>
